@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0031a1">
+<title>PriceWatch</title>
+<style>
+  :root {
+    --spm-red: #ea002a; --spm-blue: #0031a1;
+    --text:#111827; --text-dim:#6b7280; --border:#e5e7eb;
+    --bg:#f9fafb; --bg-card:#ffffff;
+    --ok:#16a34a; --warn:#ca8a04; --bad:#dc2626;
+  }
+  *,*::before,*::after{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:var(--bg);line-height:1.5;min-height:100vh;}
+  .header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(90deg,var(--spm-blue) 0%,var(--spm-red) 100%);color:#fff;}
+  .header h1{font-size:1.15rem;font-weight:800;margin:0;}
+  .header .ver{font-size:0.78rem;opacity:0.85;}
+  main{max-width:900px;margin:0 auto;padding:14px;}
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;}
+  .card h2{margin:0 0 10px;font-size:1rem;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  label{display:block;font-size:0.82rem;font-weight:700;color:var(--text-dim);margin-bottom:2px;}
+  input[type=text],input[type=number],input[type=url],textarea{width:100%;font:inherit;font-size:0.95rem;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;}
+  textarea{resize:vertical;min-height:50px;}
+  .row{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-bottom:8px;}
+  .row.full{grid-template-columns:1fr;}
+  .row.three{grid-template-columns:2fr 1fr 1fr;}
+  @media(max-width:600px){.row,.row.three{grid-template-columns:1fr;}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:800;font-size:0.92rem;padding:9px 14px;border-radius:8px;background:var(--spm-blue);color:#fff;border:1px solid var(--spm-blue);cursor:pointer;}
+  .btn:disabled{opacity:0.5;cursor:not-allowed;}
+  .btn.secondary{background:#fff;color:var(--spm-blue);}
+  .btn.danger{background:#fff;color:var(--spm-red);border-color:var(--spm-red);}
+  .btn.tiny{padding:5px 10px;font-size:0.82rem;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .product{border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;background:#fff;}
+  .product.below{border-color:var(--ok);background:#f0fdf4;}
+  .product-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .product-name{font-weight:800;font-size:1.02rem;}
+  .product-target{color:var(--text-dim);font-size:0.88rem;}
+  .product-notes{color:var(--text-dim);font-size:0.85rem;margin-top:2px;}
+  .listing{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--border);}
+  .listing:first-of-type{border-top:1px dashed var(--border);margin-top:8px;}
+  .listing-left{min-width:0;}
+  .listing-url{font-size:0.85rem;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;}
+  .listing-seller{font-weight:700;font-size:0.92rem;}
+  .listing-price{font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;}
+  .listing-status{font-size:0.74rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.4px;}
+  .listing-checked{font-size:0.74rem;color:var(--text-dim);}
+  .listing-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+  .listing-actions{display:flex;gap:6px;margin-top:4px;}
+  .listing-actions .icon-btn{background:transparent;border:0;cursor:pointer;color:var(--text-dim);padding:3px;border-radius:4px;}
+  .listing-actions .icon-btn:hover{background:#f3f4f6;color:var(--text);}
+  .listing-actions svg{width:14px;height:14px;}
+
+  .badge{display:inline-block;padding:1px 7px;border-radius:9px;font-size:0.72rem;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;}
+  .badge.below{background:#dcfce7;color:#14532d;}
+  .badge.at{background:#fef3c7;color:#713f12;}
+  .badge.above{background:#fee2e2;color:#7f1d1d;}
+  .badge.unknown{background:#f3f4f6;color:var(--text-dim);}
+  .badge.failed{background:#fee2e2;color:#7f1d1d;}
+
+  .empty{text-align:center;padding:30px 14px;color:var(--text-dim);}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,0.55);align-items:center;justify-content:center;z-index:9000;padding:18px;}
+  .modal-backdrop.shown{display:flex !important;}
+  .modal-card{background:var(--bg-card);border-radius:14px;padding:18px;max-width:520px;width:100%;}
+  .modal-card h2{margin:0 0 10px;font-size:1.05rem;font-weight:800;}
+
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 18px;border-radius:8px;font-size:0.92rem;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,0.25);z-index:1000;opacity:0;transition:opacity 200ms;max-width:92vw;}
+  .toast.shown{opacity:1;}
+  .toast.err{background:var(--spm-red);}
+  .toast.ok{background:var(--ok);}
+  .toast.warn{background:var(--warn);color:#fff;}
+
+  .update-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.85);display:none;align-items:center;justify-content:center;z-index:9999;color:#fff;text-align:center;padding:24px;}
+  .update-overlay.shown{display:flex;}
+  .update-overlay .uo-card{background:var(--bg-card);color:var(--text);border-radius:14px;padding:22px;max-width:380px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>PriceWatch</h1>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="ver" id="versionLabel"></div>
+    <button class="btn tiny secondary" id="refreshAllBtn" style="border-color:#fff;color:#fff;background:transparent;">Refresh prices</button>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<div class="modal-backdrop" id="productModal" style="display:none;">
+  <div class="modal-card">
+    <h2 id="productModalTitle">Add product</h2>
+    <div class="row full"><div><label for="prodName">Name</label><input type="text" id="prodName" placeholder="e.g. Trek FX 3 Disc Bicycle"></div></div>
+    <div class="row"><div><label for="prodTarget">Target price ($)</label><input type="number" step="0.01" min="0" id="prodTarget" placeholder="699.00"></div><div><label for="prodActive">Active</label><select id="prodActive" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:0.95rem;"><option value="true">Yes</option><option value="false">No</option></select></div></div>
+    <div class="row full"><div><label for="prodNotes">Notes</label><textarea id="prodNotes" placeholder="(optional)"></textarea></div></div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn" id="prodSaveBtn">Save</button>
+      <button class="btn secondary" id="prodCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="listingModal" style="display:none;">
+  <div class="modal-card">
+    <h2 id="listingModalTitle">Add listing</h2>
+    <div class="row"><div><label for="lstSeller">Seller</label><input type="text" id="lstSeller" placeholder="Amazon"></div><div><label for="lstOverride">Override target ($)</label><input type="number" step="0.01" min="0" id="lstOverride" placeholder="(optional)"></div></div>
+    <div class="row full"><div><label for="lstUrl">Listing URL</label><input type="url" id="lstUrl" placeholder="https://www.amazon.com/dp/..."></div></div>
+    <div class="row full"><div><label for="lstNotes">Notes</label><textarea id="lstNotes" placeholder="(optional)"></textarea></div></div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn" id="lstSaveBtn">Save</button>
+      <button class="btn secondary" id="lstCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="priceModal" style="display:none;">
+  <div class="modal-card">
+    <h2>Set current price</h2>
+    <div class="row"><div><label for="pmPrice">Price ($)</label><input type="number" step="0.01" min="0" id="pmPrice" placeholder="699.99"></div><div><label for="pmStatus">Status</label><select id="pmStatus" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:0.95rem;"><option value="ok">ok</option><option value="blocked">blocked</option><option value="parse_failed">parse_failed</option><option value="out_of_stock">out_of_stock</option></select></div></div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn" id="pmSaveBtn">Save snapshot</button>
+      <button class="btn secondary" id="pmCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="update-overlay" id="updateOverlay">
+  <div class="uo-card"><h2 style="margin:0 0 8px;font-size:1.05rem;">New version available</h2><p style="margin:0;">Reloading…</p></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="version.js?_=__TS__"></script>
+<script>
+(function(){
+  const s=document.currentScript.previousElementSibling;
+  if(s&&s.src.indexOf('__TS__')!==-1) s.src=s.src.replace('__TS__',Date.now());
+})();
+</script>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   PriceWatch v0.1 — dashboard for monitoring listing prices.
+
+   v0.1 scope: products + listings CRUD, manual price entry (always
+   works), best-effort browser-side auto-fetch via a public CORS proxy
+   (Amazon and other big retailers will often block this — falls back to
+   showing the listing as 'blocked' / 'http_error' so you can paste a
+   price manually). Append-only price_snapshots history per listing.
+
+   v0.2 (TODO): deploy a dedicated Cloudflare Worker scheduled cron under
+   the SPM APA account; worker polls each listing nightly with a real
+   browser user-agent and rotating IP-ish behavior. Browser code then
+   only reads from Supabase.
+
+   Admin: ?key=<service_role> URL param unlocks Add/Edit/Delete actions.
+   Without the key the page is read-only.
+   ════════════════════════════════════════════════════════════════════════ */
+const APP_NAME='PriceWatch';
+const SB_URL='https://dqzbekoaysgaiqljueac.supabase.co';
+const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxemJla29heXNnYWlxbGp1ZWFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxNzA5NzgsImV4cCI6MjA5MDc0Njk3OH0.cCdGxZ4zEFzU_r6lWSDeoNWG67Q4MSYCAtpds035dfU';
+const SCHEMA='pricewatch';
+const CORS_PROXY='https://api.allorigins.win/raw?url='; // free public proxy; flaky; replace with own worker in v0.2
+
+const URL_PARAMS=new URLSearchParams(location.search);
+const SB_KEY=URL_PARAMS.get('key')||'';
+const IS_ADMIN=!!SB_KEY;
+
+const HEADERS_READ={apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Accept-Profile':SCHEMA};
+const HEADERS_WRITE={apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Content-Type':'application/json','Accept-Profile':SCHEMA,'Content-Profile':SCHEMA,Prefer:'return=representation'};
+const HEADERS_ADMIN=IS_ADMIN?{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json','Accept-Profile':SCHEMA,'Content-Profile':SCHEMA,Prefer:'return=representation'}:null;
+const HEADERS_APA={apikey:SB_ANON,Authorization:'Bearer '+SB_ANON,'Accept-Profile':'apa_core'};
+
+let _products=[];
+let _listings=[];
+let _editingProductId=null;
+let _editingListingId=null;
+let _settingPriceListingId=null;
+
+async function sb(method,path,body,headers){
+  const opts={method,headers:{...(headers||(method==='GET'?HEADERS_READ:HEADERS_WRITE))}};
+  if(body!==undefined) opts.body=JSON.stringify(body);
+  const r=await fetch(SB_URL+'/rest/v1/'+path,opts);
+  if(!r.ok){const t=await r.text();throw new Error('Supabase '+r.status+': '+t.slice(0,300));}
+  if(r.status===204) return null;
+  return (r.headers.get('Content-Type')||'').includes('json')?r.json():r.text();
+}
+async function admin(method,path,body){if(!HEADERS_ADMIN) throw new Error('Admin key required'); return sb(method,path,body,HEADERS_ADMIN);}
+
+async function loadAll(){
+  const [p,l]=await Promise.all([
+    sb('GET','products?select=*&order=name.asc'),
+    sb('GET','listings?select=*&order=seller.asc')
+  ]);
+  _products=p||[]; _listings=l||[];
+}
+
+/* ─── Price polling (best-effort, browser-side, often blocked) ───────*/
+async function fetchListingPrice(url){
+  // Returns { status, price_cents } where status is one of:
+  // 'ok' | 'parse_failed' | 'http_error' | 'blocked' | 'out_of_stock'
+  try{
+    const proxied=CORS_PROXY+encodeURIComponent(url);
+    const r=await fetch(proxied);
+    if(!r.ok) return {status:'http_error',price_cents:null};
+    const html=await r.text();
+    if(html.length<2000) return {status:'blocked',price_cents:null}; // Amazon "robot" pages are tiny
+    const cents=parseAmazonPrice(html)||parseGenericPrice(html);
+    if(cents==null) return {status:'parse_failed',price_cents:null};
+    return {status:'ok',price_cents:cents};
+  }catch(e){
+    return {status:'http_error',price_cents:null};
+  }
+}
+function parseAmazonPrice(html){
+  // Amazon's canonical hidden price: <span class="a-offscreen">$XX.XX</span>
+  const re=/<span[^>]*class="a-offscreen"[^>]*>\s*\$([\d,]+\.\d{2})\s*<\/span>/i;
+  const m=html.match(re);
+  if(!m) return null;
+  return Math.round(parseFloat(m[1].replace(/,/g,''))*100);
+}
+function parseGenericPrice(html){
+  // Last-resort: first $X.XX in body. Could be wrong but better than nothing.
+  const m=html.match(/\$\s?([\d,]+\.\d{2})/);
+  if(!m) return null;
+  return Math.round(parseFloat(m[1].replace(/,/g,''))*100);
+}
+
+async function refreshOne(listing){
+  const {status,price_cents}=await fetchListingPrice(listing.url);
+  const now=new Date().toISOString();
+  await sb('POST','price_snapshots',{listing_id:listing.id,price_cents,status,recorded_at:now});
+  const updated=await sb('PATCH','listings?id=eq.'+listing.id,
+    {last_price_cents:price_cents,last_status:status,last_checked_at:now});
+  if(updated&&updated[0]){
+    const i=_listings.findIndex(x=>x.id===listing.id);
+    if(i>=0) _listings[i]=updated[0];
+  }
+  return status;
+}
+async function refreshAll(){
+  if(_listings.length===0){toast('No listings to refresh','warn');return;}
+  const btn=document.getElementById('refreshAllBtn');
+  btn.disabled=true; btn.textContent='Refreshing…';
+  let ok=0,fail=0;
+  // Sequential to be kind to the proxy.
+  for(const l of _listings.filter(l=>l.is_active!==false)){
+    const status=await refreshOne(l);
+    if(status==='ok') ok++; else fail++;
+    render();
+  }
+  btn.disabled=false; btn.textContent='Refresh prices';
+  toast('Refreshed: '+ok+' ok, '+fail+' failed/blocked',fail===0?'ok':(ok===0?'err':'warn'));
+}
+
+/* ─── Manual price entry (always works) ──────────────────────────────*/
+function openPriceModal(listingId){
+  _settingPriceListingId=listingId;
+  const l=_listings.find(x=>x.id===listingId);
+  document.getElementById('pmPrice').value=l&&l.last_price_cents!=null?(l.last_price_cents/100).toFixed(2):'';
+  document.getElementById('pmStatus').value='ok';
+  document.getElementById('priceModal').classList.add('shown');
+}
+function closePriceModal(){document.getElementById('priceModal').classList.remove('shown');_settingPriceListingId=null;}
+async function savePrice(){
+  if(_settingPriceListingId==null) return;
+  const dollars=parseFloat(document.getElementById('pmPrice').value);
+  const status=document.getElementById('pmStatus').value;
+  if(!isFinite(dollars)||dollars<0){toast('Enter a valid price','err');return;}
+  const cents=Math.round(dollars*100);
+  const now=new Date().toISOString();
+  try{
+    await sb('POST','price_snapshots',{listing_id:_settingPriceListingId,price_cents:cents,status,recorded_at:now});
+    const updated=await sb('PATCH','listings?id=eq.'+_settingPriceListingId,{last_price_cents:cents,last_status:status,last_checked_at:now});
+    if(updated&&updated[0]){
+      const i=_listings.findIndex(x=>x.id===_settingPriceListingId);
+      if(i>=0) _listings[i]=updated[0];
+    }
+    closePriceModal(); render(); toast('Snapshot saved','ok');
+  }catch(e){toast('Save failed: '+e.message,'err');}
+}
+
+/* ─── Admin: products / listings CRUD ────────────────────────────────*/
+function openProductModal(productId){
+  _editingProductId=productId||null;
+  const p=productId?_products.find(x=>x.id===productId):null;
+  document.getElementById('productModalTitle').textContent=p?'Edit product':'Add product';
+  document.getElementById('prodName').value=p?p.name:'';
+  document.getElementById('prodTarget').value=p&&p.target_price_cents!=null?(p.target_price_cents/100).toFixed(2):'';
+  document.getElementById('prodActive').value=p?(p.is_active?'true':'false'):'true';
+  document.getElementById('prodNotes').value=p&&p.notes?p.notes:'';
+  document.getElementById('productModal').classList.add('shown');
+}
+function closeProductModal(){document.getElementById('productModal').classList.remove('shown');_editingProductId=null;}
+async function saveProduct(){
+  const name=(document.getElementById('prodName').value||'').trim();
+  if(!name){toast('Name is required','err');return;}
+  const target=parseFloat(document.getElementById('prodTarget').value);
+  const payload={
+    name,
+    target_price_cents:isFinite(target)&&target>=0?Math.round(target*100):null,
+    is_active:document.getElementById('prodActive').value==='true',
+    notes:(document.getElementById('prodNotes').value||'').trim()||null
+  };
+  try{
+    if(_editingProductId){
+      const upd=await admin('PATCH','products?id=eq.'+_editingProductId,payload);
+      if(upd&&upd[0]){const i=_products.findIndex(p=>p.id===_editingProductId);if(i>=0)_products[i]=upd[0];}
+    }else{
+      const cr=await admin('POST','products',payload);
+      if(cr&&cr[0]) _products.push(cr[0]);
+    }
+    closeProductModal(); render(); toast('Saved','ok');
+  }catch(e){toast('Save failed: '+e.message,'err');}
+}
+async function deleteProduct(productId){
+  if(!confirm('Delete this product and all its listings + history?')) return;
+  try{
+    await admin('DELETE','products?id=eq.'+productId);
+    _products=_products.filter(p=>p.id!==productId);
+    _listings=_listings.filter(l=>l.product_id!==productId);
+    render(); toast('Deleted','ok');
+  }catch(e){toast('Delete failed: '+e.message,'err');}
+}
+
+function openListingModal(productId,listingId){
+  _editingProductId=productId;
+  _editingListingId=listingId||null;
+  const l=listingId?_listings.find(x=>x.id===listingId):null;
+  document.getElementById('listingModalTitle').textContent=l?'Edit listing':'Add listing';
+  document.getElementById('lstSeller').value=l?l.seller:'';
+  document.getElementById('lstUrl').value=l?l.url:'';
+  document.getElementById('lstOverride').value=l&&l.override_target_cents!=null?(l.override_target_cents/100).toFixed(2):'';
+  document.getElementById('lstNotes').value=l&&l.notes?l.notes:'';
+  document.getElementById('listingModal').classList.add('shown');
+}
+function closeListingModal(){document.getElementById('listingModal').classList.remove('shown');_editingListingId=null;}
+async function saveListing(){
+  const url=(document.getElementById('lstUrl').value||'').trim();
+  if(!url){toast('URL is required','err');return;}
+  const seller=(document.getElementById('lstSeller').value||'').trim()||deriveSellerFromUrl(url);
+  const override=parseFloat(document.getElementById('lstOverride').value);
+  const payload={
+    product_id:_editingProductId,
+    seller, url,
+    override_target_cents:isFinite(override)&&override>=0?Math.round(override*100):null,
+    notes:(document.getElementById('lstNotes').value||'').trim()||null
+  };
+  try{
+    if(_editingListingId){
+      const upd=await admin('PATCH','listings?id=eq.'+_editingListingId,payload);
+      if(upd&&upd[0]){const i=_listings.findIndex(x=>x.id===_editingListingId);if(i>=0)_listings[i]=upd[0];}
+    }else{
+      const cr=await admin('POST','listings',payload);
+      if(cr&&cr[0]) _listings.push(cr[0]);
+    }
+    closeListingModal(); render(); toast('Saved','ok');
+  }catch(e){toast('Save failed: '+e.message,'err');}
+}
+async function deleteListing(listingId){
+  if(!confirm('Delete this listing and its history?')) return;
+  try{
+    await admin('DELETE','listings?id=eq.'+listingId);
+    _listings=_listings.filter(l=>l.id!==listingId);
+    render(); toast('Deleted','ok');
+  }catch(e){toast('Delete failed: '+e.message,'err');}
+}
+
+function deriveSellerFromUrl(url){
+  try{
+    const h=new URL(url).hostname.replace(/^www\./,'');
+    if(/amazon\./i.test(h))    return 'Amazon';
+    if(/walmart\./i.test(h))   return 'Walmart';
+    if(/bestbuy\./i.test(h))   return 'Best Buy';
+    if(/target\./i.test(h))    return 'Target';
+    if(/newegg\./i.test(h))    return 'Newegg';
+    return h;
+  }catch(_){return '';}
+}
+
+/* ─── Render ─────────────────────────────────────────────────────────*/
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmtUSD(cents){if(cents==null) return '—'; return '$'+(cents/100).toFixed(2);}
+function fmtAgo(iso){if(!iso) return 'never'; const d=new Date(iso); const sec=Math.floor((Date.now()-d.getTime())/1000); if(sec<60) return sec+'s ago'; if(sec<3600) return Math.floor(sec/60)+'m ago'; if(sec<86400) return Math.floor(sec/3600)+'h ago'; return Math.floor(sec/86400)+'d ago';}
+
+function statusBadge(listing,product){
+  const target=listing.override_target_cents??product.target_price_cents;
+  if(listing.last_status==='blocked')      return '<span class="badge failed">BLOCKED</span>';
+  if(listing.last_status==='http_error')   return '<span class="badge failed">HTTP ERR</span>';
+  if(listing.last_status==='parse_failed') return '<span class="badge failed">UNREADABLE</span>';
+  if(listing.last_status==='out_of_stock') return '<span class="badge failed">OOS</span>';
+  if(listing.last_price_cents==null||target==null) return '<span class="badge unknown">—</span>';
+  if(listing.last_price_cents<target)      return '<span class="badge below">BELOW</span>';
+  if(listing.last_price_cents===target)    return '<span class="badge at">AT</span>';
+  return '<span class="badge above">ABOVE</span>';
+}
+
+function render(){
+  const main=document.getElementById('main');
+  let html='';
+
+  // Header banner about CORS proxy.
+  html+='<div class="card" style="background:#fffbeb;border-color:#fef3c7;">'
+    +'<div style="font-size:0.88rem;color:#713f12;">'
+    +'<strong>v0.1 limitation:</strong> auto-fetch uses a free public CORS proxy (allorigins.win). '
+    +'Amazon and most big retailers actively block this — failed listings show as <code>BLOCKED</code> / <code>UNREADABLE</code>. '
+    +'Use the <strong>$</strong> button on any listing to enter a price manually. '
+    +'A dedicated Cloudflare Worker for reliable nightly polling is queued as v0.2 (needs your CF account access).'
+    +'</div></div>';
+
+  // Admin gate.
+  if(!IS_ADMIN){
+    html+='<div class="card empty"><strong>Read-only mode</strong> — append <code>?key=&lt;service_role&gt;</code> to the URL to add/edit products.</div>';
+  }else{
+    html+='<div class="card">'
+      +'<h2>Products <button class="btn tiny" id="addProductBtn">+ Add product</button></h2>';
+    if(_products.length===0){
+      html+='<div class="empty">No products yet. Add your first one above.</div>';
+    }
+    html+='</div>';
+  }
+
+  // Render product list.
+  for(const p of _products){
+    const ls=_listings.filter(l=>l.product_id===p.id);
+    const anyBelow=ls.some(l=>{
+      const t=l.override_target_cents??p.target_price_cents;
+      return l.last_status==='ok' && l.last_price_cents!=null && t!=null && l.last_price_cents<=t;
+    });
+    html+='<div class="product'+(anyBelow?' below':'')+'">'
+      +'<div class="product-head">'
+      +'<div><div class="product-name">'+esc(p.name)+(!p.is_active?' <span class="badge unknown">paused</span>':'')+'</div>'
+      +'<div class="product-target">Target: '+fmtUSD(p.target_price_cents)+'</div>'
+      +(p.notes?'<div class="product-notes">'+esc(p.notes)+'</div>':'')
+      +'</div>'
+      +(IS_ADMIN?'<div class="btn-row">'
+        +'<button class="btn tiny secondary" data-add-listing="'+p.id+'">+ listing</button>'
+        +'<button class="btn tiny secondary" data-edit-product="'+p.id+'">edit</button>'
+        +'<button class="btn tiny danger" data-del-product="'+p.id+'">delete</button>'
+        +'</div>':'')
+      +'</div>';
+    if(ls.length===0){
+      html+='<div class="empty" style="padding:14px;">No listings yet.</div>';
+    }else{
+      for(const l of ls){
+        html+='<div class="listing">'
+          +'<div class="listing-left">'
+          +'<div class="listing-seller">'+esc(l.seller||'(unknown)')+' '+statusBadge(l,p)+'</div>'
+          +'<a class="listing-url" href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.url)+'</a>'
+          +(l.notes?'<div class="product-notes">'+esc(l.notes)+'</div>':'')
+          +'</div>'
+          +'<div class="listing-right">'
+          +'<div class="listing-price">'+fmtUSD(l.last_price_cents)+'</div>'
+          +'<div class="listing-checked">'+esc(fmtAgo(l.last_checked_at))+'</div>'
+          +'<div class="listing-actions">'
+          +'<button class="icon-btn" title="Set price manually" data-set-price="'+l.id+'">$</button>'
+          +'<button class="icon-btn" title="Refresh now" data-refresh-one="'+l.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>'
+          +(IS_ADMIN?'<button class="icon-btn" title="Edit" data-edit-listing="'+l.id+'" data-pid="'+p.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>':'')
+          +(IS_ADMIN?'<button class="icon-btn" title="Delete" data-del-listing="'+l.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>':'')
+          +'</div></div>'
+          +'</div>';
+      }
+    }
+    html+='</div>';
+  }
+
+  main.innerHTML=html;
+  // Wire up.
+  if(IS_ADMIN){
+    const addBtn=document.getElementById('addProductBtn');
+    if(addBtn) addBtn.addEventListener('click',()=>openProductModal(null));
+    document.querySelectorAll('[data-edit-product]').forEach(b=>b.addEventListener('click',()=>openProductModal(+b.dataset.editProduct)));
+    document.querySelectorAll('[data-del-product]').forEach(b=>b.addEventListener('click',()=>deleteProduct(+b.dataset.delProduct)));
+    document.querySelectorAll('[data-add-listing]').forEach(b=>b.addEventListener('click',()=>openListingModal(+b.dataset.addListing,null)));
+    document.querySelectorAll('[data-edit-listing]').forEach(b=>b.addEventListener('click',()=>openListingModal(+b.dataset.pid,+b.dataset.editListing)));
+    document.querySelectorAll('[data-del-listing]').forEach(b=>b.addEventListener('click',()=>deleteListing(+b.dataset.delListing)));
+  }
+  document.querySelectorAll('[data-set-price]').forEach(b=>b.addEventListener('click',()=>openPriceModal(+b.dataset.setPrice)));
+  document.querySelectorAll('[data-refresh-one]').forEach(b=>b.addEventListener('click',async()=>{
+    const id=+b.dataset.refreshOne;
+    const l=_listings.find(x=>x.id===id);
+    if(!l) return;
+    b.disabled=true;
+    const s=await refreshOne(l);
+    b.disabled=false;
+    render();
+    toast('Refreshed: '+s,s==='ok'?'ok':'warn');
+  }));
+}
+
+/* ─── Toast ──────────────────────────────────────────────────────────*/
+let _toastTimer=null;
+function toast(msg,kind){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast shown'+(kind?' '+kind:'');
+  if(_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove('shown'),2800);
+}
+
+/* ─── Version auto-update ───────────────────────────────────────────*/
+async function checkVersion(){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/apps?app_name=eq.'+APP_NAME+'&select=version',{headers:HEADERS_APA});
+    if(!r.ok) return;
+    const data=await r.json();
+    if(data&&data[0]&&data[0].version&&data[0].version!==window.APP_VERSION){
+      document.getElementById('updateOverlay').classList.add('shown');
+      setTimeout(()=>location.reload(),2500);
+    }
+  }catch(_){}
+}
+
+/* ─── Init ──────────────────────────────────────────────────────────*/
+async function init(){
+  document.title='PriceWatch';
+  document.getElementById('versionLabel').textContent='v'+(window.APP_VERSION||'?');
+  checkVersion(); setInterval(checkVersion,30000);
+
+  // Wire modal buttons (once).
+  document.getElementById('prodSaveBtn').addEventListener('click',saveProduct);
+  document.getElementById('prodCancelBtn').addEventListener('click',closeProductModal);
+  document.getElementById('lstSaveBtn').addEventListener('click',saveListing);
+  document.getElementById('lstCancelBtn').addEventListener('click',closeListingModal);
+  document.getElementById('pmSaveBtn').addEventListener('click',savePrice);
+  document.getElementById('pmCancelBtn').addEventListener('click',closePriceModal);
+  document.getElementById('refreshAllBtn').addEventListener('click',refreshAll);
+  // Close modals on backdrop click.
+  ['productModal','listingModal','priceModal'].forEach(id=>{
+    document.getElementById(id).addEventListener('click',ev=>{if(ev.target.id===id) ev.target.classList.remove('shown');});
+  });
+
+  try{await loadAll();}
+  catch(e){
+    document.getElementById('main').innerHTML='<div class="card empty">Could not load: '+esc(e.message)+'</div>';
+    return;
+  }
+  render();
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
